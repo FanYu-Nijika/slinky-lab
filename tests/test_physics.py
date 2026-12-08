@@ -56,6 +56,25 @@ def test_stairs_model_contains_static_geometry_and_real_contacts_can_be_reported
     assert simulation.summary()["movement_classification"] in {"no_step_contact", "sliding", "flip"}
 
 
+def test_preview_batches_match_single_steps_and_stop_at_duration():
+    config = _config("stairs")
+    reference = Simulation(config)
+    preview = Simulation(config)
+    reference.prepare()
+    preview.prepare()
+
+    while reference.time < reference.duration:
+        reference.step()
+    preview.advance_preview(17)
+    preview.advance_preview(100)
+    preview.advance_preview(100)
+
+    assert preview.time == reference.time
+    assert preview.time == pytest.approx(config.numerics.duration)
+    assert np.array_equal(preview.data.qpos, reference.data.qpos)
+    assert np.array_equal(preview.data.qvel, reference.data.qvel)
+
+
 def test_reference_geometry_preserves_chords_radial_section_and_mass():
     simulation = Simulation(_config("drop"))
     vertices = simulation._rest_vertices

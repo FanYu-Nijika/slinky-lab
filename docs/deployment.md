@@ -3,11 +3,11 @@
 镜像目标是 `linux/amd64`。MuJoCo 在 CPU 上运行；浏览器通过 WebGL 绘图，不需要把宿主机的图形设备映射进容器。
 
 ```bash
-docker pull ghcr.io/fanyu-nijika/slinky-lab:v0.1.0
+docker pull ghcr.io/fanyu-nijika/slinky-lab:v0.2.0
 docker run -d --init --name slinky-lab \
   -p 127.0.0.1:8000:8000 \
   -v slinky-data:/data \
-  ghcr.io/fanyu-nijika/slinky-lab:v0.1.0
+  ghcr.io/fanyu-nijika/slinky-lab:v0.2.0
 docker logs -f slinky-lab
 ```
 
@@ -17,7 +17,7 @@ docker logs -f slinky-lab
 
 ```bash
 docker run --rm --init -v slinky-batch:/data \
-  ghcr.io/fanyu-nijika/slinky-lab:v0.1.0 \
+  ghcr.io/fanyu-nijika/slinky-lab:v0.2.0 \
   slinky-lab run --preset drop-preview
 ```
 
@@ -35,7 +35,7 @@ docker start slinky-lab
 版本标签固定一次发布的镜像，`sha-<完整提交 SHA>` 对应代码提交。可记录拉取后的不可变摘要：
 
 ```bash
-docker image inspect ghcr.io/fanyu-nijika/slinky-lab:v0.1.0 \
+docker image inspect ghcr.io/fanyu-nijika/slinky-lab:v0.2.0 \
   --format '{{json .RepoDigests}}'
 ```
 

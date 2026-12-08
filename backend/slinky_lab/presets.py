@@ -165,6 +165,22 @@ def _definitions() -> list[dict[str, Any]]:
             ).model_dump(mode="json"),
         },
         {
+            "id": "stairs-video",
+            "label": "彩虹圈连续下楼（五阶）",
+            "description": "从跨阶沿的倾斜姿态起步，在4.5厘米阶高、12厘米踏深、60厘米踏宽下连续五阶换端承重。",
+            "config": _preset_config(
+                "stairs", name="彩虹圈连续下楼",
+                material={"strip_width": 0.006, "strip_thickness": 0.0045, "pitch": 0.0055,
+                          "young_modulus": 2e7, "shear_modulus": 2e7 / 2.7, "friction": 0.8, "self_friction": 0.05},
+                scene={"step_height": 0.045, "step_depth": 0.12, "step_width": 0.60, "tilt_deg": 65.0,
+                       "initial_forward_velocity": 0.05, "settle_time": 0.05},
+                numerics={"profile": "fine", "duration": 3.3, "sample_hz": 30, "segments_per_turn": 8,
+                          "timestep": 0.00005, "max_wall_seconds": 1800, "contact_time_constant": 0.0005},
+                provenance={"preset": "stairs-video", "calibration": "demonstration geometry and release conditions",
+                            "numerical_observation": "five contiguous alternate-end supports in the recorded MuJoCo run"},
+            ).model_dump(mode="json"),
+        },
+        {
             "id": "mujoco-coil-reference",
             "label": "MuJoCo coil 参考",
             "description": "采用官方 elasticity.cable 螺旋建模约定的可复现实验预设；参数仍需实物标定。",

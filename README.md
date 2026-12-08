@@ -2,7 +2,9 @@
 
 一个在浏览器中设置、计算、回放和比较彩虹圈运动的研究工作台。Python/MuJoCo 在独立进程中进行三维动力学计算，浏览器以 Three.js 显示实际杆段位姿。支持悬挂释放、楼梯接触、参数扫描、曲线、参考 CSV 对比及可复现的数据导出。
 
-v0.1.0 为研究预览，已公开发布并通过独立Linux环境的匿名拉取检查。3圈下落数值基准和39圈静态长度拟合已有报告；39圈释放检查在准备阶段超时，未生成下落轨迹。楼梯停止、滑移和侧落有实际算例，粗离散观察到连续三阶翻转，但步长与网格验收未通过。新增参考手动弯曲起步的跨阶拱形预设，其完整释放仍表现为滑移。完整验收状态见 [实际验证报告](docs/validation-results.json)，暂不提供 `latest`。
+v0.2.0 加入 MuJoCo 原生 Viewer 和五阶交替端圈支撑的 `stairs-video` 楼梯演示预设。它用于回放当前已完成的仿真，不代表实验标定或广泛数值验收。项目整体仍是研究预览，完整验收状态见 [实际验证报告](docs/validation-results.json)，不发布 `latest`。
+
+历史版本 v0.1.0 的下落、静态拟合和楼梯验证结果仍保留在报告中：39圈释放在准备阶段超时，楼梯步长与网格验收未通过。新增的拱形预设可以展示手动弯曲起步姿态，但完整释放仍表现为滑移。
 
 ![36圈跨阶拱形初态：原生模型构型，尚未积分，参数均为假设](docs/assets/arched-initial.png)
 
@@ -14,12 +16,12 @@ v0.1.0 为研究预览，已公开发布并通过独立Linux环境的匿名拉�
 docker run -d --init --name slinky-lab \
   -p 127.0.0.1:8000:8000 \
   -v slinky-data:/data \
-  ghcr.io/fanyu-nijika/slinky-lab:v0.1.0
+  ghcr.io/fanyu-nijika/slinky-lab:v0.2.0
 ```
 
 在浏览器打开 <http://localhost:8000>。也可以下载本仓库的 `compose.yaml`，执行 `docker compose up -d`。镜像目标平台为 Linux x86-64；动力学使用 CPU，三维显示使用浏览器 WebGL。容器不需要 X11、CUDA 或宿主机安装 MuJoCo。
 
-[版本与验证附件](https://github.com/FanYu-Nijika/slinky-lab/releases/tag/v0.1.0)包含实际成功和失败记录。不可变镜像摘要、源码提交和匿名验证流程见 [部署说明](docs/deployment.md)。
+[v0.2.0 版本与验证附件](https://github.com/FanYu-Nijika/slinky-lab/releases/tag/v0.2.0)包含实际成功和失败记录。不可变镜像摘要、源码提交和匿名验证流程见 [部署说明](docs/deployment.md)。
 
 `slinky-data` 保存运行配置、轨迹和指标。删除容器不会删除命名数据卷。升级前请备份数据卷，使用版本标签或镜像摘要复现实验。
 
@@ -40,6 +42,26 @@ docker run -d --init --name slinky-lab \
 12圈拱形预设的实际1.5秒释放得到滑移，尚未连续换端；下图为该原生轨迹的0.080秒帧。初态形状接近演示现象，不等于连续步态已复现。
 
 ![12圈真实释放0.080秒：自由端下降，步态尚未验证](docs/assets/arched-release.png)
+
+## MuJoCo 原生 Viewer
+
+在 Ubuntu 桌面的终端中从源码目录启动。使用仓库锁定的 Python 3.12 依赖，无需运行 Docker 或构建前端。
+
+```bash
+uv sync --locked
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  .venv/bin/slinky-lab view --preset stairs-arched --seconds 0.12
+```
+
+这两项环境变量适用于使用 NVIDIA PRIME 的混合显卡笔记本，令原生 OpenGL 窗口使用 NVIDIA GPU。使用桌面默认显卡时可以直接执行 `.venv/bin/slinky-lab view`。
+
+默认打开有三阶交替端圈支撑记录的 `stairs-walking`。上面的 12 圈拱形命令用于短时查看起步姿态。用 `--preset stairs-arched-dense` 查看 36 圈拱形，或用 `--config run.json` 打开导出的 RunConfig。计算完成后按 **R** 以仿真时间回放，回放帧保存在本次窗口内，关闭窗口可取消计算。
+
+已有轨迹可用 `.venv/bin/slinky-lab view --run-dir RUN_DIR` 直接播放。目录中需要同一算例的 `model.xml` 和 `trajectory.h5`。在网页运行记录中导出 HDF5，再从 `/api/v1/runs/<run_id>/artifacts/model.xml` 下载模型。两份文件也会由 `scripts/validate_stairs.py --quick` 写入输出目录下的 `baseline/`。
+
+`stairs-video` 是五阶换端下楼预设，阶高 4.5 cm、踏深 12 cm、踏宽 60 cm。需重新计算时可在网页选择「彩虹圈连续下楼（五阶）」，或运行 `.venv/bin/slinky-lab run --preset stairs-video`。直接观看请用对应的已保存轨迹。
+
+预览使用同一 MuJoCo 模型、步长与求解器，批量调用原生 CPU 积分，每秒最多约 30 次同步运动画面。RTX GPU 负责 OpenGL 绘制。模型的弯扭力依赖 `mujoco.elasticity.cable`，MuJoCo Warp 目前无法直接运行该插件。36 圈拱形预设以 10 µs 步长运行，完整 1.5 秒需要 150,000 步。需要逐步接触统计、能量诊断或轨迹导出时请使用网页或 `slinky-lab run`。
 
 ## 模型与证据边界
 

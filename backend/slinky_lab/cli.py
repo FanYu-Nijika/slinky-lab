@@ -12,7 +12,7 @@ from typing import Any
 from .manager import RunManager
 from .calibration import moduli_from_coil_stiffness
 from .presets import get_preset
-from .schemas import RunConfig, SweepConfig
+from .schemas import Numerics, RunConfig, SweepConfig
 
 
 def _config_from_args(path: str | None, preset: str | None) -> RunConfig:
@@ -53,6 +53,28 @@ def _run(args: argparse.Namespace) -> int:
         return 0 if final["status"] == "completed" else 1
     finally:
         manager.shutdown()
+
+
+def _view(args: argparse.Namespace) -> int:
+    from .native_viewer import replay_run, view
+
+    if args.run_dir is not None:
+        if args.seconds is not None:
+            raise ValueError("--seconds applies only to live previews")
+        replay_run(args.run_dir)
+        return 0
+
+    preset = args.preset
+    if args.config is None and preset is None:
+        preset = "stairs-walking"
+    config = _config_from_args(args.config, preset)
+    if args.seconds is not None:
+        config.numerics = Numerics.model_validate({
+            **config.numerics.model_dump(),
+            "duration": args.seconds,
+        })
+    view(config)
+    return 0
 
 
 def _sweep(args: argparse.Namespace) -> int:
@@ -101,6 +123,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--config")
     run.add_argument("--preset")
     run.set_defaults(handler=_run)
+
+    view = subparsers.add_parser("view", help="preview or replay a simulation in the native MuJoCo viewer")
+    source = view.add_mutually_exclusive_group()
+    source.add_argument("--config", help="path to a RunConfig JSON")
+    source.add_argument("--preset", help="preset ID (default: stairs-walking)")
+    source.add_argument("--run-dir", type=Path, help="replay a directory containing model.xml and trajectory.h5")
+    view.add_argument("--seconds", type=float, help="override the simulated duration in seconds")
+    view.set_defaults(handler=_view)
 
     sweep = subparsers.add_parser("sweep", help="run a sweep config JSON")
     sweep.add_argument("config")
